@@ -2,10 +2,12 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import * as z from 'zod'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { useToast } from '@/hooks/use-toast'
 import {
   Dialog,
   DialogContent,
@@ -14,6 +16,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -33,50 +44,82 @@ interface BudgetFormProps {
   categories: Category[]
 }
 
+const budgetSchema = z.object({
+  category_id: z.string().min(1, 'Please select a category'),
+  amount: z.coerce.number({
+    required_error: 'Budget amount is required',
+    invalid_type_error: 'Must be a number',
+  }).positive('Amount must be greater than 0'),
+  period_start: z.string().min(1, 'Period start is required'),
+  period_end: z.string().min(1, 'Period end is required'),
+})
+
+type BudgetValues = z.infer<typeof budgetSchema>
+
 export default function BudgetForm({ categories }: BudgetFormProps) {
   const [open, setOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [categoryId, setCategoryId] = useState<string>('')
-  const [amount, setAmount] = useState('')
-  const [periodStart, setPeriodStart] = useState(
-    startOfMonth(new Date()).toISOString().split('T')[0]
-  )
-  const [periodEnd, setPeriodEnd] = useState(
-    endOfMonth(new Date()).toISOString().split('T')[0]
-  )
-
   const router = useRouter()
-  const supabase = createClient()
+  const { toast } = useToast()
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setLoading(true)
+  const form = useForm<BudgetValues>({
+    resolver: zodResolver(budgetSchema),
+    defaultValues: {
+      category_id: '',
+      amount: 0,
+      period_start: startOfMonth(new Date()).toISOString().split('T')[0],
+      period_end: endOfMonth(new Date()).toISOString().split('T')[0],
+    },
+  })
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+  async function onSubmit(values: BudgetValues) {
+    const supabase = createClient()
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: 'You must be logged in.',
+      })
+      return
+    }
 
     const { error } = await supabase.from('budgets').insert({
       user_id: user.id,
-      category_id: parseInt(categoryId),
-      period_start: periodStart,
-      period_end: periodEnd,
-      amount: parseFloat(amount),
+      category_id: parseInt(values.category_id),
+      period_start: values.period_start,
+      period_end: values.period_end,
+      amount: values.amount,
     })
 
     if (!error) {
+      toast({
+        title: 'Budget Created',
+        description: 'Your budget has been successfully created.',
+      })
+      form.reset()
       setOpen(false)
-      setCategoryId('')
-      setAmount('')
-      setPeriodStart(startOfMonth(new Date()).toISOString().split('T')[0])
-      setPeriodEnd(endOfMonth(new Date()).toISOString().split('T')[0])
       router.refresh()
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to create budget. Please try again.',
+      })
     }
-
-    setLoading(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        setOpen(isOpen)
+        if (!isOpen) form.reset()
+      }}
+    >
       <DialogTrigger asChild>
         <Button>
           <Plus className="h-4 w-4 mr-2" />
@@ -90,74 +133,97 @@ export default function BudgetForm({ categories }: BudgetFormProps) {
             Set a spending limit for a category
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="category">Category</Label>
-            <Select value={categoryId} onValueChange={setCategoryId} required>
-              <SelectTrigger>
-                <SelectValue placeholder="Select category" />
-              </SelectTrigger>
-              <SelectContent>
-                {categories.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id.toString()}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="amount">Budget Amount</Label>
-            <Input
-              id="amount"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="category_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Category</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {categories.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.id.toString()}>
+                          {cat.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="start">Period Start</Label>
-              <Input
-                id="start"
-                type="date"
-                value={periodStart}
-                onChange={(e) => setPeriodStart(e.target.value)}
-                required
+            <FormField
+              control={form.control}
+              name="amount"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Budget Amount</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="period_start"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Period Start</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="period_end"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Period End</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="end">Period End</Label>
-              <Input
-                id="end"
-                type="date"
-                value={periodEnd}
-                onChange={(e) => setPeriodEnd(e.target.value)}
-                required
-              />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? 'Creating...' : 'Create Budget'}
+              </Button>
             </div>
-          </div>
-
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? 'Creating...' : 'Create Budget'}
-            </Button>
-          </div>
-        </form>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   )
