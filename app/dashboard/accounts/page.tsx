@@ -40,7 +40,12 @@ export default async function AccountsPage() {
 
       const totalIn = transactions?.reduce((sum, t) => sum + Number(t.amount_in), 0) || 0
       const totalOut = transactions?.reduce((sum, t) => sum + Number(t.amount_out), 0) || 0
-      const currentBalance = Number(account.starting_balance) + totalIn - totalOut
+
+      // Credit cards: spending increases balance (debt), payments decrease it
+      // Regular accounts: income increases balance, spending decreases it
+      const currentBalance = account.account_type === 'credit_card'
+        ? Number(account.starting_balance) + totalOut - totalIn
+        : Number(account.starting_balance) + totalIn - totalOut
 
       return { ...account, currentBalance }
     })

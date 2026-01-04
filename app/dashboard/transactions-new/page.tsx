@@ -47,7 +47,8 @@ export default async function TransactionsNewPage() {
       *,
       accounts (
         name,
-        starting_balance
+        starting_balance,
+        account_type
       ),
       categories (
         name,
@@ -84,7 +85,14 @@ export default async function TransactionsNewPage() {
       balanceMap[txn.account_id] = Number(account?.starting_balance || 0)
     }
 
-    balanceMap[txn.account_id] += Number(txn.amount_in) - Number(txn.amount_out)
+    const account = accounts?.find((a) => a.id === txn.account_id)
+    // Credit cards: spending increases balance (debt), payments decrease it
+    // Regular accounts: income increases balance, spending decreases it
+    if (account?.account_type === 'credit_card') {
+      balanceMap[txn.account_id] += Number(txn.amount_out) - Number(txn.amount_in)
+    } else {
+      balanceMap[txn.account_id] += Number(txn.amount_in) - Number(txn.amount_out)
+    }
 
     if (transactions?.find((t) => t.id === txn.id)) {
       transactionsWithBalances.push({

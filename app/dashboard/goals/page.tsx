@@ -83,12 +83,15 @@ export default async function GoalsPage() {
         .select('amount_in, amount_out')
         .eq('account_id', goal.account_id)
 
-      const currentBalance =
-        Number((goal.accounts as { starting_balance: number } | null)?.starting_balance || 0) +
-        (accountTxns?.reduce(
-          (sum, txn) => sum + Number(txn.amount_in) - Number(txn.amount_out),
-          0
-        ) || 0)
+      const account = goal.accounts as { starting_balance: number; account_type?: string } | null
+      const totalIn = accountTxns?.reduce((sum, t) => sum + Number(t.amount_in), 0) || 0
+      const totalOut = accountTxns?.reduce((sum, t) => sum + Number(t.amount_out), 0) || 0
+
+      // Credit cards: spending increases balance (debt), payments decrease it
+      // Regular accounts: income increases balance, spending decreases it
+      const currentBalance = account?.account_type === 'credit_card'
+        ? Number(account.starting_balance || 0) + totalOut - totalIn
+        : Number(account?.starting_balance || 0) + totalIn - totalOut
 
       // Calculate target based on formula type
       let target = 0

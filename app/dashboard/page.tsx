@@ -71,7 +71,7 @@ export default async function DashboardPage({
   // Get all accounts with current balances
   const { data: accounts } = await supabase
     .from('accounts')
-    .select('id, name, starting_balance')
+    .select('id, name, starting_balance, account_type')
     .eq('user_id', user.id)
     .eq('is_active', true)
 
@@ -85,7 +85,17 @@ export default async function DashboardPage({
 
       const totalIn = txns?.reduce((sum, t) => sum + Number(t.amount_in), 0) || 0
       const totalOut = txns?.reduce((sum, t) => sum + Number(t.amount_out), 0) || 0
-      totalNetWorth += Number(account.starting_balance) + totalIn - totalOut
+
+      // Credit cards: spending increases debt, payments decrease it
+      // Regular accounts: income increases balance, spending decreases it
+      const accountBalance = account.account_type === 'credit_card'
+        ? Number(account.starting_balance) + totalOut - totalIn
+        : Number(account.starting_balance) + totalIn - totalOut
+
+      // Only add non-credit card accounts to net worth (credit cards are liabilities)
+      if (account.account_type !== 'credit_card') {
+        totalNetWorth += accountBalance
+      }
     }
   }
 
