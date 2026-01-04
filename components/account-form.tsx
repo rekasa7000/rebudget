@@ -25,6 +25,7 @@ import { Plus } from 'lucide-react'
 export function AccountForm() {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [accountType, setAccountType] = useState<string>('')
   const router = useRouter()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -38,30 +39,52 @@ export function AccountForm() {
       data: { user },
     } = await supabase.auth.getUser()
 
-    if (!user) return
+    if (!user) {
+      alert('Not authenticated')
+      setLoading(false)
+      return
+    }
 
-    const accountType = formData.get('account_type') as string
+    if (!accountType) {
+      alert('Please select an account type')
+      setLoading(false)
+      return
+    }
+
     const creditLimit = formData.get('credit_limit') as string
 
-    const { error } = await supabase.from('accounts').insert({
-      user_id: user.id,
-      name: formData.get('name') as string,
-      account_type: accountType,
-      interest_rate: formData.get('interest_rate') ? Number(formData.get('interest_rate')) : 0,
-      starting_balance: Number(formData.get('starting_balance')),
-      credit_limit: accountType === 'credit_card' && creditLimit ? Number(creditLimit) : null,
-    })
+    try {
+      const { error } = await supabase.from('accounts').insert({
+        user_id: user.id,
+        name: formData.get('name') as string,
+        account_type: accountType,
+        interest_rate: formData.get('interest_rate') ? Number(formData.get('interest_rate')) : 0,
+        starting_balance: Number(formData.get('starting_balance')),
+        credit_limit: accountType === 'credit_card' && creditLimit ? Number(creditLimit) : null,
+      })
 
-    setLoading(false)
-
-    if (!error) {
-      setOpen(false)
-      router.refresh()
+      if (error) {
+        console.error('Supabase error:', error)
+        alert(`Error: ${error.message}`)
+      } else {
+        setOpen(false)
+        setAccountType('')
+        e.currentTarget.reset()
+        router.refresh()
+      }
+    } catch (err) {
+      console.error('Unexpected error:', err)
+      alert('An unexpected error occurred')
+    } finally {
+      setLoading(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      setOpen(isOpen)
+      if (!isOpen) setAccountType('') // Reset on close
+    }}>
       <DialogTrigger asChild>
         <Button>
           <Plus className="mr-2 h-4 w-4" /> Add Account
@@ -84,7 +107,7 @@ export function AccountForm() {
 
           <div>
             <Label htmlFor="account_type">Account Type</Label>
-            <Select name="account_type" required>
+            <Select value={accountType} onValueChange={setAccountType} required>
               <SelectTrigger>
                 <SelectValue placeholder="Select type" />
               </SelectTrigger>
