@@ -2,6 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import * as z from 'zod'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import {
@@ -11,8 +14,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -23,18 +33,38 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { Plus } from 'lucide-react'
 
+const accountFormSchema = z.object({
+  name: z.string().min(1, 'Account name is required'),
+  account_type: z.enum(['bank', 'wallet', 'cash', 'credit_card'], {
+    required_error: 'Please select an account type',
+  }),
+  starting_balance: z.coerce.number({
+    required_error: 'Starting balance is required',
+    invalid_type_error: 'Starting balance must be a number',
+  }),
+  interest_rate: z.coerce.number().optional().default(0),
+  credit_limit: z.coerce.number().optional().nullable(),
+})
+
+type AccountFormValues = z.infer<typeof accountFormSchema>
+
 export function AccountForm() {
   const [open, setOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [accountType, setAccountType] = useState<string>('')
   const router = useRouter()
   const { toast } = useToast()
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setLoading(true)
+  const form = useForm<AccountFormValues>({
+    resolver: zodResolver(accountFormSchema),
+    defaultValues: {
+      name: '',
+      account_type: undefined,
+      starting_balance: 0,
+      interest_rate: 0,
+      credit_limit: null,
+    },
+  })
 
-    const formData = new FormData(e.currentTarget)
+  async function onSubmit(values: AccountFormValues) {
     const supabase = createClient()
 
     const {
@@ -43,74 +73,58 @@ export function AccountForm() {
 
     if (!user) {
       toast({
-        variant: "destructive",
-        title: "Authentication Error",
-        description: "You must be logged in to add an account.",
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: 'You must be logged in to add an account.',
       })
-      setLoading(false)
       return
     }
-
-    if (!accountType) {
-      toast({
-        variant: "destructive",
-        title: "Validation Error",
-        description: "Please select an account type.",
-      })
-      setLoading(false)
-      return
-    }
-
-    const interestRateValue = formData.get('interest_rate') as string
-    const creditLimitValue = formData.get('credit_limit') as string
 
     const accountData = {
       user_id: user.id,
-      name: formData.get('name') as string,
-      account_type: accountType,
-      interest_rate: interestRateValue && interestRateValue.trim() !== '' ? Number(interestRateValue) : 0,
-      starting_balance: Number(formData.get('starting_balance')),
-      credit_limit: accountType === 'credit_card' && creditLimitValue && creditLimitValue.trim() !== '' ? Number(creditLimitValue) : null,
+      name: values.name,
+      account_type: values.account_type,
+      interest_rate: values.interest_rate || 0,
+      starting_balance: values.starting_balance,
+      credit_limit:
+        values.account_type === 'credit_card' ? values.credit_limit : null,
     }
-
-    console.log('Attempting to insert account:', accountData)
 
     try {
       const { error } = await supabase.from('accounts').insert(accountData)
 
       if (error) {
-        console.error('Supabase error:', error)
         toast({
-          variant: "destructive",
-          title: "Error Adding Account",
+          variant: 'destructive',
+          title: 'Error Adding Account',
           description: `${error.message}${error.details ? `\n${error.details}` : ''}${error.hint ? `\n${error.hint}` : ''}`,
         })
       } else {
         toast({
-          title: "Account Added",
-          description: "Your account has been successfully added.",
+          title: 'Account Added',
+          description: 'Your account has been successfully added.',
         })
-        setAccountType('')
+        form.reset()
         setOpen(false)
         router.refresh()
       }
     } catch (err) {
-      console.error('Unexpected error:', err)
       toast({
-        variant: "destructive",
-        title: "Unexpected Error",
+        variant: 'destructive',
+        title: 'Unexpected Error',
         description: err instanceof Error ? err.message : String(err),
       })
-    } finally {
-      setLoading(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => {
-      setOpen(isOpen)
-      if (!isOpen) setAccountType('') // Reset on close
-    }}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        setOpen(isOpen)
+        if (!isOpen) form.reset()
+      }}
+    >
       <DialogTrigger asChild>
         <Button>
           <Plus className="mr-2 h-4 w-4" /> Add Account
@@ -120,70 +134,113 @@ export function AccountForm() {
         <DialogHeader>
           <DialogTitle>Add New Account</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label htmlFor="name">Account Name</Label>
-            <Input
-              id="name"
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
               name="name"
-              placeholder="Maya, GoTyme, Seabank, etc."
-              required
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Account Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Maya, GoTyme, Seabank, etc." {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div>
-            <Label htmlFor="account_type">Account Type</Label>
-            <Select value={accountType} onValueChange={setAccountType} required>
-              <SelectTrigger>
-                <SelectValue placeholder="Select type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="bank">Bank Account</SelectItem>
-                <SelectItem value="wallet">E-Wallet</SelectItem>
-                <SelectItem value="cash">Cash</SelectItem>
-                <SelectItem value="credit_card">Credit Card</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+            <FormField
+              control={form.control}
+              name="account_type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Account Type</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="bank">Bank Account</SelectItem>
+                      <SelectItem value="wallet">E-Wallet</SelectItem>
+                      <SelectItem value="cash">Cash</SelectItem>
+                      <SelectItem value="credit_card">Credit Card</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <div>
-            <Label htmlFor="starting_balance">Starting Balance</Label>
-            <Input
-              id="starting_balance"
+            <FormField
+              control={form.control}
               name="starting_balance"
-              type="number"
-              step="0.01"
-              placeholder="0.00"
-              required
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Starting Balance</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div>
-            <Label htmlFor="interest_rate">Interest Rate (%) - Optional</Label>
-            <Input
-              id="interest_rate"
+            <FormField
+              control={form.control}
               name="interest_rate"
-              type="number"
-              step="0.01"
-              placeholder="0.00"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Interest Rate (%) - Optional</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div>
-            <Label htmlFor="credit_limit">Credit Limit (for credit cards) - Optional</Label>
-            <Input
-              id="credit_limit"
+            <FormField
+              control={form.control}
               name="credit_limit"
-              type="number"
-              step="0.01"
-              placeholder="0.00"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Credit Limit (for credit cards) - Optional</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      {...field}
+                      value={field.value || ''}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading ? 'Adding...' : 'Add Account'}
-          </Button>
-        </form>
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="w-full"
+            >
+              {form.formState.isSubmitting ? 'Adding...' : 'Add Account'}
+            </Button>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   )
