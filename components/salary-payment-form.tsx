@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { useToast } from '@/hooks/use-toast'
 import {
   Dialog,
   DialogContent,
@@ -33,6 +34,7 @@ export function SalaryPaymentForm({
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const router = useRouter()
+  const { toast } = useToast()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -96,12 +98,20 @@ export function SalaryPaymentForm({
 
       if (transactionError) throw transactionError
 
+      toast({
+        title: "Salary Payment Processed",
+        description: "Your salary has been distributed across accounts.",
+      })
       setOpen(false)
       router.refresh()
       e.currentTarget.reset()
     } catch (error) {
       console.error('Error processing salary payment:', error)
-      alert('Failed to process salary payment. Please try again.')
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to process salary payment. Please try again.",
+      })
     } finally {
       setLoading(false)
     }

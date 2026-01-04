@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { useToast } from '@/hooks/use-toast'
 import {
   Dialog,
   DialogContent,
@@ -35,6 +36,7 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
   const [accountId, setAccountId] = useState<string>('')
   const [formulaType, setFormulaType] = useState('')
   const router = useRouter()
+  const { toast } = useToast()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -48,19 +50,31 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
     } = await supabase.auth.getUser()
 
     if (!user) {
-      alert('Not authenticated')
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "You must be logged in.",
+      })
       setLoading(false)
       return
     }
 
     if (!accountId) {
-      alert('Please select an account')
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please select an account.",
+      })
       setLoading(false)
       return
     }
 
     if (!formulaType) {
-      alert('Please select formula type')
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please select formula type.",
+      })
       setLoading(false)
       return
     }
@@ -77,6 +91,10 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
 
       if (error) throw error
 
+      toast({
+        title: "Goal Created",
+        description: "Your financial goal has been successfully created.",
+      })
       setOpen(false)
       setAccountId('')
       setFormulaType('')
@@ -84,7 +102,11 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
       e.currentTarget.reset()
     } catch (error) {
       console.error('Error creating goal:', error)
-      alert('Failed to create goal. Please try again.')
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to create goal. Please try again.",
+      })
     } finally {
       setLoading(false)
     }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { useToast } from '@/hooks/use-toast'
 import {
   Dialog,
   DialogContent,
@@ -48,6 +49,7 @@ export function AccountTransactionForm({
   const [transactionType, setTransactionType] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const router = useRouter()
+  const { toast } = useToast()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -61,19 +63,31 @@ export function AccountTransactionForm({
     } = await supabase.auth.getUser()
 
     if (!user) {
-      alert('Not authenticated')
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "You must be logged in.",
+      })
       setLoading(false)
       return
     }
 
     if (!accountId) {
-      alert('Please select an account')
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please select an account.",
+      })
       setLoading(false)
       return
     }
 
     if (!transactionType) {
-      alert('Please select transaction type')
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please select transaction type.",
+      })
       setLoading(false)
       return
     }
@@ -84,14 +98,22 @@ export function AccountTransactionForm({
 
       // Validation: Must have either in or out, not both
       if ((amountIn > 0 && amountOut > 0) || (amountIn === 0 && amountOut === 0)) {
-        alert('Please enter either Amount In or Amount Out, not both.')
+        toast({
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Please enter either Amount In or Amount Out, not both.",
+        })
         setLoading(false)
         return
       }
 
       // Validation: If expense, category required
       if (transactionType === 'expense' && !categoryId) {
-        alert('Category is required for expenses.')
+        toast({
+          variant: "destructive",
+          title: "Validation Error",
+          description: "Category is required for expenses.",
+        })
         setLoading(false)
         return
       }
@@ -109,6 +131,10 @@ export function AccountTransactionForm({
 
       if (error) throw error
 
+      toast({
+        title: "Transaction Added",
+        description: "Your transaction has been successfully recorded.",
+      })
       setOpen(false)
       setAccountId('')
       setTransactionType('')
@@ -117,7 +143,11 @@ export function AccountTransactionForm({
       e.currentTarget.reset()
     } catch (error) {
       console.error('Error adding transaction:', error)
-      alert('Failed to add transaction. Please try again.')
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to add transaction. Please try again.",
+      })
     } finally {
       setLoading(false)
     }

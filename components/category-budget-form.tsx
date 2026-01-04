@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { useToast } from '@/hooks/use-toast'
 import {
   Dialog,
   DialogContent,
@@ -33,6 +34,7 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
   const [loading, setLoading] = useState(false)
   const [categoryId, setCategoryId] = useState<string>('')
   const router = useRouter()
+  const { toast } = useToast()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -46,13 +48,21 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
     } = await supabase.auth.getUser()
 
     if (!user) {
-      alert('Not authenticated')
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "You must be logged in.",
+      })
       setLoading(false)
       return
     }
 
     if (!categoryId) {
-      alert('Please select a category')
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please select a category.",
+      })
       setLoading(false)
       return
     }
@@ -66,6 +76,10 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
 
       if (error) throw error
 
+      toast({
+        title: "Budget Rule Added",
+        description: "The category budget has been successfully created.",
+      })
       setOpen(false)
       setCategoryId('')
       router.refresh()
@@ -73,9 +87,17 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
     } catch (error) {
       console.error('Error creating budget:', error)
       if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
-        alert('Budget rule for this category already exists.')
+        toast({
+          variant: "destructive",
+          title: "Duplicate Entry",
+          description: "Budget rule for this category already exists.",
+        })
       } else {
-        alert('Failed to create budget. Please try again.')
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to create budget. Please try again.",
+        })
       }
     } finally {
       setLoading(false)

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { useToast } from '@/hooks/use-toast'
 import {
   Dialog,
   DialogContent,
@@ -27,6 +28,7 @@ export function AccountForm() {
   const [loading, setLoading] = useState(false)
   const [accountType, setAccountType] = useState<string>('')
   const router = useRouter()
+  const { toast } = useToast()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -40,13 +42,21 @@ export function AccountForm() {
     } = await supabase.auth.getUser()
 
     if (!user) {
-      alert('Not authenticated')
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "You must be logged in to add an account.",
+      })
       setLoading(false)
       return
     }
 
     if (!accountType) {
-      alert('Please select an account type')
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please select an account type.",
+      })
       setLoading(false)
       return
     }
@@ -70,8 +80,16 @@ export function AccountForm() {
 
       if (error) {
         console.error('Supabase error:', error)
-        alert(`Error: ${error.message}\nDetails: ${error.details || 'No details'}\nHint: ${error.hint || 'No hint'}`)
+        toast({
+          variant: "destructive",
+          title: "Error Adding Account",
+          description: `${error.message}${error.details ? `\n${error.details}` : ''}${error.hint ? `\n${error.hint}` : ''}`,
+        })
       } else {
+        toast({
+          title: "Account Added",
+          description: "Your account has been successfully added.",
+        })
         setOpen(false)
         setAccountType('')
         e.currentTarget.reset()
@@ -79,7 +97,11 @@ export function AccountForm() {
       }
     } catch (err) {
       console.error('Unexpected error:', err)
-      alert(`An unexpected error occurred: ${err instanceof Error ? err.message : String(err)}`)
+      toast({
+        variant: "destructive",
+        title: "Unexpected Error",
+        description: err instanceof Error ? err.message : String(err),
+      })
     } finally {
       setLoading(false)
     }

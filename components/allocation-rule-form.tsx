@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { useToast } from '@/hooks/use-toast'
 import {
   Dialog,
   DialogContent,
@@ -33,6 +34,7 @@ export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
   const [loading, setLoading] = useState(false)
   const [accountId, setAccountId] = useState<string>('')
   const router = useRouter()
+  const { toast } = useToast()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -46,13 +48,21 @@ export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
     } = await supabase.auth.getUser()
 
     if (!user) {
-      alert('Not authenticated')
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "You must be logged in.",
+      })
       setLoading(false)
       return
     }
 
     if (!accountId) {
-      alert('Please select an account')
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please select an account.",
+      })
       setLoading(false)
       return
     }
@@ -67,15 +77,27 @@ export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
     setLoading(false)
 
     if (!error) {
+      toast({
+        title: "Allocation Rule Added",
+        description: "The allocation rule has been successfully added.",
+      })
       setOpen(false)
       setAccountId('')
       router.refresh()
       e.currentTarget.reset()
     } else {
       if (error.code === '23505') {
-        alert('Allocation rule for this account already exists')
+        toast({
+          variant: "destructive",
+          title: "Duplicate Entry",
+          description: "Allocation rule for this account already exists.",
+        })
       } else {
-        alert(`Error: ${error.message}`)
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: error.message,
+        })
       }
     }
   }
