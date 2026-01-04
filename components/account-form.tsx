@@ -36,9 +36,9 @@ import { Plus } from 'lucide-react'
 const accountFormSchema = z.object({
   name: z.string().min(1, 'Account name is required'),
   account_type: z.enum(['bank', 'wallet', 'cash', 'credit_card'], 'Please select an account type'),
-  starting_balance: z.coerce.number('Starting balance must be a number'),
-  interest_rate: z.coerce.number().optional().default(0),
-  credit_limit: z.coerce.number().optional().nullable(),
+  starting_balance: z.number().min(0, 'Starting balance must be at least 0'),
+  interest_rate: z.number(),
+  credit_limit: z.number().nullable(),
 })
 
 type AccountFormValues = z.infer<typeof accountFormSchema>
@@ -181,6 +181,7 @@ export function AccountForm() {
                       step="0.01"
                       placeholder="0.00"
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -200,6 +201,7 @@ export function AccountForm() {
                       step="0.01"
                       placeholder="0.00"
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -220,6 +222,7 @@ export function AccountForm() {
                       placeholder="0.00"
                       {...field}
                       value={field.value || ''}
+                      onChange={(e) => field.onChange(e.target.value === '' ? null : parseFloat(e.target.value))}
                     />
                   </FormControl>
                   <FormMessage />
