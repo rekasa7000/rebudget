@@ -51,21 +51,26 @@ export function AccountForm() {
       return
     }
 
-    const creditLimit = formData.get('credit_limit') as string
+    const interestRateValue = formData.get('interest_rate') as string
+    const creditLimitValue = formData.get('credit_limit') as string
+
+    const accountData = {
+      user_id: user.id,
+      name: formData.get('name') as string,
+      account_type: accountType,
+      interest_rate: interestRateValue && interestRateValue.trim() !== '' ? Number(interestRateValue) : 0,
+      starting_balance: Number(formData.get('starting_balance')),
+      credit_limit: accountType === 'credit_card' && creditLimitValue && creditLimitValue.trim() !== '' ? Number(creditLimitValue) : null,
+    }
+
+    console.log('Attempting to insert account:', accountData)
 
     try {
-      const { error } = await supabase.from('accounts').insert({
-        user_id: user.id,
-        name: formData.get('name') as string,
-        account_type: accountType,
-        interest_rate: formData.get('interest_rate') ? Number(formData.get('interest_rate')) : 0,
-        starting_balance: Number(formData.get('starting_balance')),
-        credit_limit: accountType === 'credit_card' && creditLimit ? Number(creditLimit) : null,
-      })
+      const { error } = await supabase.from('accounts').insert(accountData)
 
       if (error) {
         console.error('Supabase error:', error)
-        alert(`Error: ${error.message}`)
+        alert(`Error: ${error.message}\nDetails: ${error.details || 'No details'}\nHint: ${error.hint || 'No hint'}`)
       } else {
         setOpen(false)
         setAccountType('')
@@ -74,7 +79,7 @@ export function AccountForm() {
       }
     } catch (err) {
       console.error('Unexpected error:', err)
-      alert('An unexpected error occurred')
+      alert(`An unexpected error occurred: ${err instanceof Error ? err.message : String(err)}`)
     } finally {
       setLoading(false)
     }
