@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { AccountTransactionForm } from '@/components/account-transaction-form'
+import { CreditCardPaymentForm } from '@/components/credit-card-payment-form'
 import { DeleteAccountTransaction } from '@/components/delete-account-transaction'
 import { format } from 'date-fns'
 
@@ -109,7 +110,10 @@ export default async function TransactionsNewPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold">All Transactions</h1>
-        <AccountTransactionForm accounts={accounts || []} categories={categories || []} />
+        <div className="flex gap-2">
+          <CreditCardPaymentForm accounts={accounts || []} />
+          <AccountTransactionForm accounts={accounts || []} categories={categories || []} />
+        </div>
       </div>
 
       <Card>
