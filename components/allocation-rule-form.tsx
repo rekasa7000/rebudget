@@ -2,6 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import * as z from 'zod'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import {
@@ -11,8 +14,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -29,18 +39,35 @@ interface Account {
   account_type: string
 }
 
+const allocationRuleSchema = z.object({
+  account_id: z.string().min(1, 'Please select an account'),
+  allocation_percentage: z.coerce
+    .number({
+      required_error: 'Allocation percentage is required',
+      invalid_type_error: 'Must be a number',
+    })
+    .min(0, 'Must be at least 0')
+    .max(100, 'Must be at most 100'),
+  purpose: z.string().optional(),
+})
+
+type AllocationRuleValues = z.infer<typeof allocationRuleSchema>
+
 export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
   const [open, setOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [accountId, setAccountId] = useState<string>('')
   const router = useRouter()
   const { toast } = useToast()
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setLoading(true)
+  const form = useForm<AllocationRuleValues>({
+    resolver: zodResolver(allocationRuleSchema),
+    defaultValues: {
+      account_id: '',
+      allocation_percentage: 0,
+      purpose: '',
+    },
+  })
 
-    const formData = new FormData(e.currentTarget)
+  async function onSubmit(values: AllocationRuleValues) {
     const supabase = createClient()
 
     const {
@@ -49,52 +76,39 @@ export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
 
     if (!user) {
       toast({
-        variant: "destructive",
-        title: "Authentication Error",
-        description: "You must be logged in.",
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: 'You must be logged in.',
       })
-      setLoading(false)
-      return
-    }
-
-    if (!accountId) {
-      toast({
-        variant: "destructive",
-        title: "Validation Error",
-        description: "Please select an account.",
-      })
-      setLoading(false)
       return
     }
 
     const { error } = await supabase.from('allocation_rules').insert({
       user_id: user.id,
-      account_id: accountId,
-      allocation_percentage: Number(formData.get('allocation_percentage')),
-      purpose: formData.get('purpose') as string || null,
+      account_id: values.account_id,
+      allocation_percentage: values.allocation_percentage,
+      purpose: values.purpose || null,
     })
-
-    setLoading(false)
 
     if (!error) {
       toast({
-        title: "Allocation Rule Added",
-        description: "The allocation rule has been successfully added.",
+        title: 'Allocation Rule Added',
+        description: 'The allocation rule has been successfully added.',
       })
-      setAccountId('')
+      form.reset()
       setOpen(false)
       router.refresh()
     } else {
       if (error.code === '23505') {
         toast({
-          variant: "destructive",
-          title: "Duplicate Entry",
-          description: "Allocation rule for this account already exists.",
+          variant: 'destructive',
+          title: 'Duplicate Entry',
+          description: 'Allocation rule for this account already exists.',
         })
       } else {
         toast({
-          variant: "destructive",
-          title: "Error",
+          variant: 'destructive',
+          title: 'Error',
           description: error.message,
         })
       }
@@ -102,10 +116,13 @@ export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => {
-      setOpen(isOpen)
-      if (!isOpen) setAccountId('')
-    }}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        setOpen(isOpen)
+        if (!isOpen) form.reset()
+      }}
+    >
       <DialogTrigger asChild>
         <Button variant="outline">
           <Settings className="mr-2 h-4 w-4" /> Set Allocation
@@ -115,50 +132,80 @@ export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
         <DialogHeader>
           <DialogTitle>Add Allocation Rule</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label htmlFor="account_id">Account</Label>
-            <Select value={accountId} onValueChange={setAccountId} required>
-              <SelectTrigger>
-                <SelectValue placeholder="Select account" />
-              </SelectTrigger>
-              <SelectContent>
-                {accounts.map((account) => (
-                  <SelectItem key={account.id} value={account.id}>
-                    {account.name} ({account.account_type})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="account_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Account</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select account" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {accounts.map((account) => (
+                        <SelectItem key={account.id} value={account.id}>
+                          {account.name} ({account.account_type})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <div>
-            <Label htmlFor="allocation_percentage">Allocation Percentage</Label>
-            <Input
-              id="allocation_percentage"
+            <FormField
+              control={form.control}
               name="allocation_percentage"
-              type="number"
-              step="0.01"
-              min="0"
-              max="100"
-              placeholder="e.g., 50 for 50%"
-              required
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Allocation Percentage</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      placeholder="e.g., 50 for 50%"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div>
-            <Label htmlFor="purpose">Purpose (Optional)</Label>
-            <Input
-              id="purpose"
+            <FormField
+              control={form.control}
               name="purpose"
-              placeholder="e.g., Daily expenses, Savings, etc."
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Purpose (Optional)</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="e.g., Daily expenses, Savings, etc."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading ? 'Adding...' : 'Add Allocation Rule'}
-          </Button>
-        </form>
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="w-full"
+            >
+              {form.formState.isSubmitting ? 'Adding...' : 'Add Allocation Rule'}
+            </Button>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   )
