@@ -27,19 +27,17 @@ export default async function ReportsPage() {
   const monthlyData = await Promise.all(
     months.map(async (month) => {
       const { data: transactions } = await supabase
-        .from('transactions')
+        .from('account_transactions')
         .select('*, categories(*)')
         .eq('user_id', user.id)
-        .gte('occurred_at', month.start.toISOString())
-        .lte('occurred_at', month.end.toISOString())
+        .gte('transaction_date', month.start.toISOString().split('T')[0])
+        .lte('transaction_date', month.end.toISOString().split('T')[0])
 
       const income = transactions
-        ?.filter((t) => t.categories?.type === 'income')
-        .reduce((sum, t) => sum + Number(t.amount), 0) || 0
+        ?.reduce((sum, t) => sum + Number(t.amount_in), 0) || 0
 
       const expenses = transactions
-        ?.filter((t) => t.categories?.type === 'expense')
-        .reduce((sum, t) => sum + Number(t.amount), 0) || 0
+        ?.reduce((sum, t) => sum + Number(t.amount_out), 0) || 0
 
       return {
         month: month.label,
@@ -53,11 +51,11 @@ export default async function ReportsPage() {
   // Get current month category breakdown
   const now = new Date()
   const { data: currentMonthTransactions } = await supabase
-    .from('transactions')
+    .from('account_transactions')
     .select('*, categories(*)')
     .eq('user_id', user.id)
-    .gte('occurred_at', startOfMonth(now).toISOString())
-    .lte('occurred_at', endOfMonth(now).toISOString())
+    .gte('transaction_date', startOfMonth(now).toISOString().split('T')[0])
+    .lte('transaction_date', endOfMonth(now).toISOString().split('T')[0])
 
   const categoryData: { [key: string]: { name: string; value: number; type: string } } = {}
 
@@ -71,7 +69,12 @@ export default async function ReportsPage() {
           type: t.categories.type,
         }
       }
-      categoryData[key].value += Number(t.amount)
+      // For expenses, add amount_out; for income, add amount_in
+      if (t.categories.type === 'expense') {
+        categoryData[key].value += Number(t.amount_out)
+      } else if (t.categories.type === 'income') {
+        categoryData[key].value += Number(t.amount_in)
+      }
     }
   })
 

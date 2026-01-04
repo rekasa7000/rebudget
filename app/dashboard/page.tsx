@@ -89,15 +89,6 @@ export default async function DashboardPage({
     }
   }
 
-  // Get savings goals
-  const { data: savingsGoals } = await supabase
-    .from('savings_goals')
-    .select('*')
-    .eq('user_id', user.id)
-    .eq('is_complete', false)
-    .order('created_at', { ascending: false })
-    .limit(3)
-
   // Get active credits
   const { data: credits } = await supabase
     .from('credits')
@@ -191,44 +182,6 @@ export default async function DashboardPage({
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Active Savings Goals</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {savingsGoals && savingsGoals.length > 0 ? (
-              <div className="space-y-4">
-                {savingsGoals.map((goal) => {
-                  const progress =
-                    (Number(goal.saved_amount) / Number(goal.target_amount)) * 100
-                  return (
-                    <div key={goal.id} className="space-y-2">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-medium">{goal.name}</span>
-                        <span className="text-muted-foreground">
-                          {progress.toFixed(0)}%
-                        </span>
-                      </div>
-                      <div className="h-2 rounded-full bg-muted overflow-hidden">
-                        <div
-                          className="h-full bg-primary transition-all"
-                          style={{ width: `${Math.min(progress, 100)}%` }}
-                        />
-                      </div>
-                      <div className="flex justify-between text-xs text-muted-foreground">
-                        <span>₱{Number(goal.saved_amount).toFixed(2)}</span>
-                        <span>₱{Number(goal.target_amount).toFixed(2)}</span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">No active savings goals</p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
             <CardTitle>Financial Goals</CardTitle>
           </CardHeader>
           <CardContent>
@@ -255,38 +208,40 @@ export default async function DashboardPage({
             )}
           </CardContent>
         </Card>
-      </div>
 
-      {/* Credits section */}
-      {credits && credits.length > 0 && (
+        {/* Active Credits Card */}
         <Card>
           <CardHeader>
-            <CardTitle>Active Credits - Total Debt: ₱{totalDebt.toFixed(2)}</CardTitle>
+            <CardTitle>Active Credits</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
-              {credits.map((credit) => (
-                <div key={credit.id} className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium text-sm">{credit.name}</p>
-                    <p className="text-xs text-muted-foreground capitalize">
-                      {credit.type.replace('_', ' ')}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-sm">₱{Number(credit.balance).toFixed(2)}</p>
-                    {credit.interest_rate && (
-                      <p className="text-xs text-muted-foreground">
-                        {Number(credit.interest_rate).toFixed(2)}% APR
+            {credits && credits.length > 0 ? (
+              <div className="space-y-3">
+                {credits.slice(0, 3).map((credit) => (
+                  <div key={credit.id} className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium text-sm">{credit.name}</p>
+                      <p className="text-xs text-muted-foreground capitalize">
+                        {credit.type.replace('_', ' ')}
                       </p>
-                    )}
+                    </div>
+                    <div className="text-right">
+                      <p className="font-bold text-sm">₱{Number(credit.balance).toFixed(2)}</p>
+                      {credit.interest_rate && (
+                        <p className="text-xs text-muted-foreground">
+                          {Number(credit.interest_rate).toFixed(2)}% APR
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">No active credits</p>
+            )}
           </CardContent>
         </Card>
-      )}
+      </div>
     </div>
   )
 }

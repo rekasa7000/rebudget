@@ -36,6 +36,7 @@ import { Plus } from 'lucide-react'
 const accountFormSchema = z.object({
   name: z.string().min(1, 'Account name is required'),
   account_type: z.enum(['bank', 'wallet', 'cash', 'credit_card'], 'Please select an account type'),
+  purpose: z.enum(['savings', 'expenses', 'bills', 'investment', 'other'], 'Please select account purpose'),
   starting_balance: z.number().min(0, 'Starting balance must be at least 0'),
   interest_rate: z.number(),
   credit_limit: z.number().nullable(),
@@ -53,6 +54,7 @@ export function AccountForm() {
     defaultValues: {
       name: '',
       account_type: undefined,
+      purpose: undefined,
       starting_balance: 0,
       interest_rate: 0,
       credit_limit: null,
@@ -79,6 +81,7 @@ export function AccountForm() {
       user_id: user.id,
       name: values.name,
       account_type: values.account_type,
+      purpose: values.purpose,
       interest_rate: values.interest_rate || 0,
       starting_balance: values.starting_balance,
       credit_limit:
@@ -162,6 +165,31 @@ export function AccountForm() {
                       <SelectItem value="wallet">E-Wallet</SelectItem>
                       <SelectItem value="cash">Cash</SelectItem>
                       <SelectItem value="credit_card">Credit Card</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="purpose"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Account Purpose</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select purpose" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="savings">Savings (Long-term)</SelectItem>
+                      <SelectItem value="expenses">Expenses (Daily spending budget)</SelectItem>
+                      <SelectItem value="bills">Bills & Utilities</SelectItem>
+                      <SelectItem value="investment">Investment</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

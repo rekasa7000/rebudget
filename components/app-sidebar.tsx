@@ -35,12 +35,10 @@ const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/dashboard/accounts', label: 'Accounts', icon: Banknote },
   { href: '/dashboard/salary', label: 'Salary Distribution', icon: DollarSign },
-  { href: '/dashboard/transactions-new', label: 'All Transactions', icon: Receipt },
+  { href: '/dashboard/transactions-new', label: 'Transactions', icon: Receipt },
+  { href: '/dashboard/expenses', label: 'Expenses', icon: Wallet },
   { href: '/dashboard/goals', label: 'Goals', icon: Goal },
-  { href: '/dashboard/transactions', label: 'Old Transactions', icon: Wallet },
-  { href: '/dashboard/savings', label: 'Old Savings', icon: Target },
   { href: '/dashboard/credits', label: 'Credits', icon: CreditCard },
-  { href: '/dashboard/budgets', label: 'Old Budgets', icon: TrendingUp },
   { href: '/dashboard/reports', label: 'Reports', icon: BarChart3 },
 ]
 
