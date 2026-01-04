@@ -135,7 +135,6 @@ export function AccountTransactionForm({
         title: "Transaction Added",
         description: "Your transaction has been successfully recorded.",
       })
-      e.currentTarget.reset()
       setAccountId('')
       setTransactionType('')
       setCategoryId('')

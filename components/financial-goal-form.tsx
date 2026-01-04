@@ -95,7 +95,6 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
         title: "Goal Created",
         description: "Your financial goal has been successfully created.",
       })
-      e.currentTarget.reset()
       setAccountId('')
       setFormulaType('')
       setOpen(false)

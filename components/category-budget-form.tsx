@@ -80,7 +80,6 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
         title: "Budget Rule Added",
         description: "The category budget has been successfully created.",
       })
-      e.currentTarget.reset()
       setCategoryId('')
       setOpen(false)
       router.refresh()

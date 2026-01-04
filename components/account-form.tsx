@@ -90,7 +90,6 @@ export function AccountForm() {
           title: "Account Added",
           description: "Your account has been successfully added.",
         })
-        e.currentTarget.reset()
         setAccountType('')
         setOpen(false)
         router.refresh()

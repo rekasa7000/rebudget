@@ -81,7 +81,6 @@ export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
         title: "Allocation Rule Added",
         description: "The allocation rule has been successfully added.",
       })
-      e.currentTarget.reset()
       setAccountId('')
       setOpen(false)
       router.refresh()
