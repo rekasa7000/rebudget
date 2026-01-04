@@ -23,7 +23,12 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { Plus } from 'lucide-react'
 
-export function CategoryBudgetForm({ categories }: { categories: any[] }) {
+interface Category {
+  id: string
+  name: string
+}
+
+export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const router = useRouter()
@@ -53,9 +58,9 @@ export function CategoryBudgetForm({ categories }: { categories: any[] }) {
       setOpen(false)
       router.refresh()
       e.currentTarget.reset()
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error creating budget:', error)
-      if (error.code === '23505') {
+      if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
         alert('Budget rule for this category already exists.')
       } else {
         alert('Failed to create budget. Please try again.')

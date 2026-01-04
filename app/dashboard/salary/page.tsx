@@ -72,7 +72,6 @@ export default async function SalaryPage() {
 
   // Calculate monthly summaries
   const currentYear = new Date().getFullYear()
-  const currentMonth = new Date().getMonth() + 1
 
   const { data: monthlyPayments } = await supabase
     .from('salary_payments')
@@ -80,7 +79,7 @@ export default async function SalaryPage() {
     .eq('user_id', user.id)
     .gte('payment_date', `${currentYear}-01-01`)
 
-  const monthlySummary = monthlyPayments?.reduce((acc: any, payment) => {
+  const monthlySummary = monthlyPayments?.reduce((acc: Record<string, { total: number; count: number }>, payment) => {
     const month = new Date(payment.payment_date).getMonth() + 1
     const key = `${currentYear}-${String(month).padStart(2, '0')}`
     if (!acc[key]) {
@@ -103,7 +102,7 @@ export default async function SalaryPage() {
       const total = distributions?.reduce((sum, d) => sum + Number(d.amount), 0) || 0
 
       return {
-        accountName: (rule.accounts as any)?.name,
+        accountName: (rule.accounts as { name: string } | null)?.name,
         total,
       }
     })
@@ -116,7 +115,6 @@ export default async function SalaryPage() {
         <div className="flex gap-2">
           <AllocationRuleForm accounts={accounts || []} />
           <SalaryPaymentForm
-            accounts={accounts || []}
             allocationRules={allocationRules || []}
             disabled={totalAllocation !== 100}
           />
@@ -156,8 +154,8 @@ export default async function SalaryPage() {
               ) : (
                 allocationRules.map((rule) => (
                   <TableRow key={rule.id}>
-                    <TableCell className="font-medium">{(rule.accounts as any)?.name}</TableCell>
-                    <TableCell className="capitalize">{(rule.accounts as any)?.account_type.replace('_', ' ')}</TableCell>
+                    <TableCell className="font-medium">{(rule.accounts as { name: string } | null)?.name}</TableCell>
+                    <TableCell className="capitalize">{(rule.accounts as { account_type: string } | null)?.account_type.replace('_', ' ')}</TableCell>
                     <TableCell>{rule.allocation_percentage}%</TableCell>
                     <TableCell>{rule.purpose || '-'}</TableCell>
                     <TableCell>
@@ -172,7 +170,7 @@ export default async function SalaryPage() {
       </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
-        {Object.entries(monthlySummary || {}).slice(-3).map(([month, data]: [string, any]) => (
+        {Object.entries(monthlySummary || {}).slice(-3).map(([month, data]) => (
           <Card key={month}>
             <CardHeader>
               <CardTitle className="text-sm">{month}</CardTitle>
@@ -238,7 +236,7 @@ export default async function SalaryPage() {
                     <TableCell className="font-medium">₱{Number(payment.net_amount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</TableCell>
                     <TableCell>
                       <div className="text-sm space-y-1">
-                        {payment.salary_distributions?.map((dist: any) => (
+                        {payment.salary_distributions?.map((dist: { id: string; amount: number; accounts?: { name: string } }) => (
                           <div key={dist.id}>
                             {dist.accounts?.name}: ₱{Number(dist.amount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}
                           </div>

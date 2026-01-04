@@ -24,12 +24,23 @@ import { Textarea } from '@/components/ui/textarea'
 import { createClient } from '@/lib/supabase/client'
 import { Plus } from 'lucide-react'
 
+interface Account {
+  id: string
+  name: string
+}
+
+interface Category {
+  id: string
+  name: string
+  type: string
+}
+
 export function AccountTransactionForm({
   accounts,
   categories,
 }: {
-  accounts: any[]
-  categories: any[]
+  accounts: Account[]
+  categories: Category[]
 }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)

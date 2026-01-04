@@ -22,7 +22,13 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { Settings } from 'lucide-react'
 
-export function AllocationRuleForm({ accounts }: { accounts: any[] }) {
+interface Account {
+  id: string
+  name: string
+  account_type: string
+}
+
+export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const router = useRouter()

@@ -16,13 +16,18 @@ import { Label } from '@/components/ui/label'
 import { createClient } from '@/lib/supabase/client'
 import { Plus } from 'lucide-react'
 
+interface AllocationRule {
+  id: string
+  account_id: string
+  allocation_percentage: number
+  accounts?: { name: string }
+}
+
 export function SalaryPaymentForm({
-  accounts,
   allocationRules,
   disabled,
 }: {
-  accounts: any[]
-  allocationRules: any[]
+  allocationRules: AllocationRule[]
   disabled: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -152,15 +157,12 @@ export function SalaryPaymentForm({
 
           <div className="bg-muted p-4 rounded-lg space-y-2">
             <p className="text-sm font-medium">Distribution Preview:</p>
-            {allocationRules.map((rule) => {
-              const amount = 0 // Will calculate on input
-              return (
-                <div key={rule.id} className="text-sm flex justify-between">
-                  <span>{(rule.accounts as any)?.name}</span>
-                  <span>{rule.allocation_percentage}%</span>
-                </div>
-              )
-            })}
+            {allocationRules.map((rule) => (
+              <div key={rule.id} className="text-sm flex justify-between">
+                <span>{rule.accounts?.name}</span>
+                <span>{rule.allocation_percentage}%</span>
+              </div>
+            ))}
           </div>
 
           <Button type="submit" disabled={loading} className="w-full">

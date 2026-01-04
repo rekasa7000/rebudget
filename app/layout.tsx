@@ -15,6 +15,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Rebudget - Personal Budget Manager",
   description: "Track your income, expenses, savings goals, credits, and budgets",
+  icons: {
+    icon: '/rebudget.png',
+    apple: '/rebudget.png',
+  },
 };
 
 export default function RootLayout({

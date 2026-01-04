@@ -24,7 +24,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { createClient } from '@/lib/supabase/client'
 import { Plus } from 'lucide-react'
 
-export function FinancialGoalForm({ accounts }: { accounts: any[] }) {
+interface Account {
+  id: string
+  name: string
+}
+
+export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [formulaType, setFormulaType] = useState('')

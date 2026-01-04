@@ -84,7 +84,7 @@ export default async function GoalsPage() {
         .eq('account_id', goal.account_id)
 
       const currentBalance =
-        Number((goal.accounts as any)?.starting_balance || 0) +
+        Number((goal.accounts as { starting_balance: number } | null)?.starting_balance || 0) +
         (accountTxns?.reduce(
           (sum, txn) => sum + Number(txn.amount_in) - Number(txn.amount_out),
           0
@@ -155,7 +155,7 @@ export default async function GoalsPage() {
       const status = percentUsed >= 100 ? 'Over' : percentUsed >= 80 ? 'Warning' : 'Good'
 
       return {
-        categoryName: (budget.categories as any)?.name,
+        categoryName: (budget.categories as { name: string } | null)?.name,
         budget: budgetAmount,
         spent,
         remaining,
@@ -212,7 +212,7 @@ export default async function GoalsPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {goalsWithProgress.map((goal: any) => (
+        {goalsWithProgress.map((goal) => (
           <Card key={goal.id}>
             <CardHeader>
               <div className="flex justify-between items-start">

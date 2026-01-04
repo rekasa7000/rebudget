@@ -111,7 +111,7 @@ export default async function GoalsConfigurationPage() {
                 goals.map((goal) => (
                   <TableRow key={goal.id}>
                     <TableCell className="font-medium">{goal.goal_name}</TableCell>
-                    <TableCell>{(goal.accounts as any)?.name}</TableCell>
+                    <TableCell>{(goal.accounts as { name: string } | null)?.name}</TableCell>
                     <TableCell className="capitalize">
                       {goal.formula_type.replace('_', ' ')}
                     </TableCell>
@@ -171,7 +171,7 @@ export default async function GoalsConfigurationPage() {
               ) : (
                 categoryBudgets.map((budget) => (
                   <TableRow key={budget.id}>
-                    <TableCell className="font-medium">{(budget.categories as any)?.name}</TableCell>
+                    <TableCell className="font-medium">{(budget.categories as { name: string } | null)?.name}</TableCell>
                     <TableCell>{budget.budget_percentage}% of monthly income</TableCell>
                     <TableCell>
                       <DeleteCategoryBudget budgetId={budget.id} />

@@ -61,7 +61,8 @@ export default async function TransactionsNewPage() {
 
   // Group transactions by account and calculate running balances
   const accountBalances: { [key: string]: number } = {}
-  const transactionsWithBalances = []
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const transactionsWithBalances: any[] = []
 
   // Initialize starting balances
   accounts?.forEach((account) => {
@@ -130,7 +131,7 @@ export default async function TransactionsNewPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                transactionsWithBalances.map((txn: any) => (
+                transactionsWithBalances.map((txn) => (
                   <TableRow key={txn.id}>
                     <TableCell>{format(new Date(txn.transaction_date), 'MMM dd, yyyy')}</TableCell>
                     <TableCell className="font-medium">{txn.accounts?.name}</TableCell>
