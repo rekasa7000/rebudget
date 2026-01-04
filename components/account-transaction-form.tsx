@@ -44,7 +44,9 @@ export function AccountTransactionForm({
 }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [accountId, setAccountId] = useState('')
   const [transactionType, setTransactionType] = useState('')
+  const [categoryId, setCategoryId] = useState('')
   const router = useRouter()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -58,7 +60,23 @@ export function AccountTransactionForm({
       data: { user },
     } = await supabase.auth.getUser()
 
-    if (!user) return
+    if (!user) {
+      alert('Not authenticated')
+      setLoading(false)
+      return
+    }
+
+    if (!accountId) {
+      alert('Please select an account')
+      setLoading(false)
+      return
+    }
+
+    if (!transactionType) {
+      alert('Please select transaction type')
+      setLoading(false)
+      return
+    }
 
     try {
       const amountIn = formData.get('amount_in') ? Number(formData.get('amount_in')) : 0
@@ -71,11 +89,8 @@ export function AccountTransactionForm({
         return
       }
 
-      const txnType = formData.get('transaction_type') as string
-      const categoryId = formData.get('category_id') as string
-
       // Validation: If expense, category required
-      if (txnType === 'expense' && !categoryId) {
+      if (transactionType === 'expense' && !categoryId) {
         alert('Category is required for expenses.')
         setLoading(false)
         return
@@ -83,11 +98,11 @@ export function AccountTransactionForm({
 
       const { error } = await supabase.from('account_transactions').insert({
         user_id: user.id,
-        account_id: formData.get('account_id') as string,
+        account_id: accountId,
         transaction_date: formData.get('transaction_date') as string,
         amount_in: amountIn,
         amount_out: amountOut,
-        transaction_type: txnType,
+        transaction_type: transactionType,
         category_id: categoryId || null,
         description: formData.get('description') as string || null,
       })
@@ -95,6 +110,9 @@ export function AccountTransactionForm({
       if (error) throw error
 
       setOpen(false)
+      setAccountId('')
+      setTransactionType('')
+      setCategoryId('')
       router.refresh()
       e.currentTarget.reset()
     } catch (error) {
@@ -106,7 +124,14 @@ export function AccountTransactionForm({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      setOpen(isOpen)
+      if (!isOpen) {
+        setAccountId('')
+        setTransactionType('')
+        setCategoryId('')
+      }
+    }}>
       <DialogTrigger asChild>
         <Button>
           <Plus className="mr-2 h-4 w-4" /> Add Transaction
@@ -133,7 +158,7 @@ export function AccountTransactionForm({
 
           <div>
             <Label htmlFor="account_id">Account</Label>
-            <Select name="account_id" required>
+            <Select value={accountId} onValueChange={setAccountId} required>
               <SelectTrigger>
                 <SelectValue placeholder="Select account" />
               </SelectTrigger>
@@ -174,9 +199,9 @@ export function AccountTransactionForm({
           <div>
             <Label htmlFor="transaction_type">Transaction Type</Label>
             <Select
-              name="transaction_type"
-              required
+              value={transactionType}
               onValueChange={setTransactionType}
+              required
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select type" />
@@ -194,7 +219,7 @@ export function AccountTransactionForm({
           {transactionType === 'expense' && (
             <div>
               <Label htmlFor="category_id">Category</Label>
-              <Select name="category_id" required>
+              <Select value={categoryId} onValueChange={setCategoryId} required>
                 <SelectTrigger>
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>

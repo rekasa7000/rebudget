@@ -31,6 +31,7 @@ interface Category {
 export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [categoryId, setCategoryId] = useState<string>('')
   const router = useRouter()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -44,18 +45,29 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
       data: { user },
     } = await supabase.auth.getUser()
 
-    if (!user) return
+    if (!user) {
+      alert('Not authenticated')
+      setLoading(false)
+      return
+    }
+
+    if (!categoryId) {
+      alert('Please select a category')
+      setLoading(false)
+      return
+    }
 
     try {
       const { error } = await supabase.from('category_budgets').insert({
         user_id: user.id,
-        category_id: formData.get('category_id') as string,
+        category_id: categoryId,
         budget_percentage: Number(formData.get('budget_percentage')),
       })
 
       if (error) throw error
 
       setOpen(false)
+      setCategoryId('')
       router.refresh()
       e.currentTarget.reset()
     } catch (error) {
@@ -71,7 +83,10 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      setOpen(isOpen)
+      if (!isOpen) setCategoryId('')
+    }}>
       <DialogTrigger asChild>
         <Button>
           <Plus className="mr-2 h-4 w-4" /> Add Budget
@@ -87,7 +102,7 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <Label htmlFor="category_id">Category</Label>
-            <Select name="category_id" required>
+            <Select value={categoryId} onValueChange={setCategoryId} required>
               <SelectTrigger>
                 <SelectValue placeholder="Select category" />
               </SelectTrigger>

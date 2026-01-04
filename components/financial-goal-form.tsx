@@ -32,6 +32,7 @@ interface Account {
 export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [accountId, setAccountId] = useState<string>('')
   const [formulaType, setFormulaType] = useState('')
   const router = useRouter()
 
@@ -46,14 +47,30 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
       data: { user },
     } = await supabase.auth.getUser()
 
-    if (!user) return
+    if (!user) {
+      alert('Not authenticated')
+      setLoading(false)
+      return
+    }
+
+    if (!accountId) {
+      alert('Please select an account')
+      setLoading(false)
+      return
+    }
+
+    if (!formulaType) {
+      alert('Please select formula type')
+      setLoading(false)
+      return
+    }
 
     try {
       const { error } = await supabase.from('financial_goals').insert({
         user_id: user.id,
-        account_id: formData.get('account_id') as string,
+        account_id: accountId,
         goal_name: formData.get('goal_name') as string,
-        formula_type: formData.get('formula_type') as string,
+        formula_type: formulaType,
         parameter: Number(formData.get('parameter')),
         description: formData.get('description') as string || null,
       })
@@ -61,6 +78,8 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
       if (error) throw error
 
       setOpen(false)
+      setAccountId('')
+      setFormulaType('')
       router.refresh()
       e.currentTarget.reset()
     } catch (error) {
@@ -72,7 +91,13 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      setOpen(isOpen)
+      if (!isOpen) {
+        setAccountId('')
+        setFormulaType('')
+      }
+    }}>
       <DialogTrigger asChild>
         <Button>
           <Plus className="mr-2 h-4 w-4" /> Add Goal
@@ -98,7 +123,7 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
 
           <div>
             <Label htmlFor="account_id">Account</Label>
-            <Select name="account_id" required>
+            <Select value={accountId} onValueChange={setAccountId} required>
               <SelectTrigger>
                 <SelectValue placeholder="Select account" />
               </SelectTrigger>
@@ -114,7 +139,7 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
 
           <div>
             <Label htmlFor="formula_type">Formula Type</Label>
-            <Select name="formula_type" required onValueChange={setFormulaType}>
+            <Select value={formulaType} onValueChange={setFormulaType} required>
               <SelectTrigger>
                 <SelectValue placeholder="Select formula" />
               </SelectTrigger>
