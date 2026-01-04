@@ -49,8 +49,8 @@ interface Category {
 const accountTransactionSchema = z.object({
   transaction_date: z.string().min(1, 'Transaction date is required'),
   account_id: z.string().min(1, 'Please select an account'),
-  amount_in: z.coerce.number().optional().default(0),
-  amount_out: z.coerce.number().optional().default(0),
+  amount_in: z.number(),
+  amount_out: z.number(),
   transaction_type: z.enum(['income', 'expense', 'transfer', 'interest', 'credit_payment'], 'Please select transaction type'),
   category_id: z.string().optional(),
   description: z.string().optional(),
@@ -226,6 +226,7 @@ export function AccountTransactionForm({
                         step="0.01"
                         placeholder="0.00"
                         {...field}
+                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                       />
                     </FormControl>
                     <FormMessage />
@@ -245,6 +246,7 @@ export function AccountTransactionForm({
                         step="0.01"
                         placeholder="0.00"
                         {...field}
+                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                       />
                     </FormControl>
                     <FormMessage />

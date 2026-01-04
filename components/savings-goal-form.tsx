@@ -29,7 +29,7 @@ import { Plus } from 'lucide-react'
 
 const savingsGoalSchema = z.object({
   name: z.string().min(1, 'Goal name is required'),
-  target_amount: z.coerce.number('Must be a number').positive('Must be greater than 0'),
+  target_amount: z.number('Must be a number').positive('Must be greater than 0'),
   due_date: z.string().optional(),
 })
 
@@ -143,6 +143,7 @@ export default function SavingsGoalForm() {
                       min="0"
                       placeholder="0.00"
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <FormMessage />

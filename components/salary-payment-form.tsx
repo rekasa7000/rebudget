@@ -37,7 +37,7 @@ interface AllocationRule {
 const salaryPaymentSchema = z.object({
   payment_date: z.string().min(1, 'Payment date is required'),
   source: z.string().min(1, 'Source is required'),
-  net_amount: z.coerce.number('Must be a number').positive('Must be greater than 0'),
+  net_amount: z.number('Must be a number').positive('Must be greater than 0'),
 })
 
 type SalaryPaymentValues = z.infer<typeof salaryPaymentSchema>
@@ -209,6 +209,7 @@ export function SalaryPaymentForm({
                       step="0.01"
                       placeholder="14707.89"
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <FormMessage />

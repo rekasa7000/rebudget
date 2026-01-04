@@ -46,7 +46,7 @@ interface TransactionFormProps {
 
 const transactionSchema = z.object({
   category_id: z.string().min(1, 'Please select a category'),
-  amount: z.coerce.number('Must be a number').positive('Amount must be greater than 0'),
+  amount: z.number('Must be a number').positive('Amount must be greater than 0'),
   occurred_at: z.string().min(1, 'Date is required'),
   note: z.string().optional(),
 })
@@ -170,6 +170,7 @@ export default function TransactionForm({ categories }: TransactionFormProps) {
                       min="0"
                       placeholder="0.00"
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <FormMessage />

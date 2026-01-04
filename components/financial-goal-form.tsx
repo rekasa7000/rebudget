@@ -44,7 +44,7 @@ const financialGoalSchema = z.object({
   goal_name: z.string().min(1, 'Goal name is required'),
   account_id: z.string().min(1, 'Please select an account'),
   formula_type: z.enum(['salary_based', 'expense_based', 'fixed_amount'], 'Please select formula type'),
-  parameter: z.coerce.number('Must be a number').positive('Must be greater than 0'),
+  parameter: z.number('Must be a number').positive('Must be greater than 0'),
   description: z.string().optional(),
 })
 
@@ -220,6 +220,7 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
                           : 'e.g., 6 for 6× income/expenses'
                       }
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <FormMessage />

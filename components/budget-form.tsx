@@ -46,7 +46,7 @@ interface BudgetFormProps {
 
 const budgetSchema = z.object({
   category_id: z.string().min(1, 'Please select a category'),
-  amount: z.coerce.number('Must be a number').positive('Amount must be greater than 0'),
+  amount: z.number('Must be a number').positive('Amount must be greater than 0'),
   period_start: z.string().min(1, 'Period start is required'),
   period_end: z.string().min(1, 'Period end is required'),
 })
@@ -170,6 +170,7 @@ export default function BudgetForm({ categories }: BudgetFormProps) {
                       min="0"
                       placeholder="0.00"
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <FormMessage />

@@ -33,7 +33,7 @@ interface PaymentFormProps {
 }
 
 const paymentSchema = z.object({
-  amount: z.coerce.number('Must be a number').positive('Amount must be greater than 0'),
+  amount: z.number('Must be a number').positive('Amount must be greater than 0'),
 })
 
 type PaymentValues = z.infer<typeof paymentSchema>
@@ -122,6 +122,7 @@ export default function PaymentForm({ creditId, currentBalance }: PaymentFormPro
                       max={currentBalance}
                       placeholder="0.00"
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <p className="text-xs text-muted-foreground">

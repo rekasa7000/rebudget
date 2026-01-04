@@ -41,7 +41,7 @@ interface Category {
 
 const categoryBudgetSchema = z.object({
   category_id: z.string().min(1, 'Please select a category'),
-  budget_percentage: z.coerce
+  budget_percentage: z
     .number('Must be a number')
     .min(0, 'Must be at least 0')
     .max(100, 'Must be at most 100'),
@@ -173,6 +173,7 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
                       max="100"
                       placeholder="e.g., 30 for 30%"
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <FormMessage />

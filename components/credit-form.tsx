@@ -37,10 +37,10 @@ import { Plus } from 'lucide-react'
 const creditSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   type: z.enum(['loan', 'credit_card', 'mortgage'], 'Please select a type'),
-  principal: z.coerce.number('Must be a number').positive('Must be greater than 0'),
-  balance: z.coerce.number().optional(),
-  interest_rate: z.coerce.number().optional().default(0),
-  minimum_payment: z.coerce.number().optional().nullable(),
+  principal: z.number('Must be a number').positive('Must be greater than 0'),
+  balance: z.number().optional(),
+  interest_rate: z.number(),
+  minimum_payment: z.number().nullable(),
   due_date: z.string().optional(),
 })
 
@@ -57,7 +57,7 @@ export default function CreditForm() {
       name: '',
       type: 'loan',
       principal: 0,
-      balance: undefined,
+      balance: 0,
       interest_rate: 0,
       minimum_payment: null,
       due_date: '',
@@ -185,6 +185,7 @@ export default function CreditForm() {
                       min="0"
                       placeholder="0.00"
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -206,6 +207,7 @@ export default function CreditForm() {
                       placeholder="Same as principal"
                       {...field}
                       value={field.value || ''}
+                      onChange={(e) => field.onChange(e.target.value === '' ? undefined : parseFloat(e.target.value))}
                     />
                   </FormControl>
                   <FormMessage />
@@ -226,6 +228,7 @@ export default function CreditForm() {
                       min="0"
                       placeholder="0.00"
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -247,6 +250,7 @@ export default function CreditForm() {
                       placeholder="0.00"
                       {...field}
                       value={field.value || ''}
+                      onChange={(e) => field.onChange(e.target.value === '' ? null : parseFloat(e.target.value))}
                     />
                   </FormControl>
                   <FormMessage />

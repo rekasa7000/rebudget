@@ -41,7 +41,7 @@ interface Account {
 
 const allocationRuleSchema = z.object({
   account_id: z.string().min(1, 'Please select an account'),
-  allocation_percentage: z.coerce
+  allocation_percentage: z
     .number('Must be a number')
     .min(0, 'Must be at least 0')
     .max(100, 'Must be at most 100'),
@@ -170,6 +170,7 @@ export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
                       max="100"
                       placeholder="e.g., 50 for 50%"
                       {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
                   <FormMessage />
