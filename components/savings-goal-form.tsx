@@ -29,10 +29,7 @@ import { Plus } from 'lucide-react'
 
 const savingsGoalSchema = z.object({
   name: z.string().min(1, 'Goal name is required'),
-  target_amount: z.coerce.number({
-    required_error: 'Target amount is required',
-    invalid_type_error: 'Must be a number',
-  }).positive('Must be greater than 0'),
+  target_amount: z.coerce.number('Must be a number').positive('Must be greater than 0'),
   due_date: z.string().optional(),
 })
 

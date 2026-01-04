@@ -43,13 +43,8 @@ interface Account {
 const financialGoalSchema = z.object({
   goal_name: z.string().min(1, 'Goal name is required'),
   account_id: z.string().min(1, 'Please select an account'),
-  formula_type: z.enum(['salary_based', 'expense_based', 'fixed_amount'], {
-    required_error: 'Please select formula type',
-  }),
-  parameter: z.coerce.number({
-    required_error: 'Parameter is required',
-    invalid_type_error: 'Must be a number',
-  }).positive('Must be greater than 0'),
+  formula_type: z.enum(['salary_based', 'expense_based', 'fixed_amount'], 'Please select formula type'),
+  parameter: z.coerce.number('Must be a number').positive('Must be greater than 0'),
   description: z.string().optional(),
 })
 

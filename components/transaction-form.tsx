@@ -46,10 +46,7 @@ interface TransactionFormProps {
 
 const transactionSchema = z.object({
   category_id: z.string().min(1, 'Please select a category'),
-  amount: z.coerce.number({
-    required_error: 'Amount is required',
-    invalid_type_error: 'Must be a number',
-  }).positive('Amount must be greater than 0'),
+  amount: z.coerce.number('Must be a number').positive('Amount must be greater than 0'),
   occurred_at: z.string().min(1, 'Date is required'),
   note: z.string().optional(),
 })

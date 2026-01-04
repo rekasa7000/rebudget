@@ -51,9 +51,7 @@ const accountTransactionSchema = z.object({
   account_id: z.string().min(1, 'Please select an account'),
   amount_in: z.coerce.number().optional().default(0),
   amount_out: z.coerce.number().optional().default(0),
-  transaction_type: z.enum(['income', 'expense', 'transfer', 'interest', 'credit_payment'], {
-    required_error: 'Please select transaction type',
-  }),
+  transaction_type: z.enum(['income', 'expense', 'transfer', 'interest', 'credit_payment'], 'Please select transaction type'),
   category_id: z.string().optional(),
   description: z.string().optional(),
 }).refine(

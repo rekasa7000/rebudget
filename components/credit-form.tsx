@@ -36,13 +36,8 @@ import { Plus } from 'lucide-react'
 
 const creditSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  type: z.enum(['loan', 'credit_card', 'mortgage'], {
-    required_error: 'Please select a type',
-  }),
-  principal: z.coerce.number({
-    required_error: 'Principal amount is required',
-    invalid_type_error: 'Must be a number',
-  }).positive('Must be greater than 0'),
+  type: z.enum(['loan', 'credit_card', 'mortgage'], 'Please select a type'),
+  principal: z.coerce.number('Must be a number').positive('Must be greater than 0'),
   balance: z.coerce.number().optional(),
   interest_rate: z.coerce.number().optional().default(0),
   minimum_payment: z.coerce.number().optional().nullable(),

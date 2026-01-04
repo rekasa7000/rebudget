@@ -35,13 +35,8 @@ import { Plus } from 'lucide-react'
 
 const accountFormSchema = z.object({
   name: z.string().min(1, 'Account name is required'),
-  account_type: z.enum(['bank', 'wallet', 'cash', 'credit_card'], {
-    required_error: 'Please select an account type',
-  }),
-  starting_balance: z.coerce.number({
-    required_error: 'Starting balance is required',
-    invalid_type_error: 'Starting balance must be a number',
-  }),
+  account_type: z.enum(['bank', 'wallet', 'cash', 'credit_card'], 'Please select an account type'),
+  starting_balance: z.coerce.number('Starting balance must be a number'),
   interest_rate: z.coerce.number().optional().default(0),
   credit_limit: z.coerce.number().optional().nullable(),
 })

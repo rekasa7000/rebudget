@@ -33,10 +33,7 @@ interface PaymentFormProps {
 }
 
 const paymentSchema = z.object({
-  amount: z.coerce.number({
-    required_error: 'Payment amount is required',
-    invalid_type_error: 'Must be a number',
-  }).positive('Amount must be greater than 0'),
+  amount: z.coerce.number('Must be a number').positive('Amount must be greater than 0'),
 })
 
 type PaymentValues = z.infer<typeof paymentSchema>

@@ -42,10 +42,7 @@ interface Category {
 const categoryBudgetSchema = z.object({
   category_id: z.string().min(1, 'Please select a category'),
   budget_percentage: z.coerce
-    .number({
-      required_error: 'Budget percentage is required',
-      invalid_type_error: 'Must be a number',
-    })
+    .number('Must be a number')
     .min(0, 'Must be at least 0')
     .max(100, 'Must be at most 100'),
 })

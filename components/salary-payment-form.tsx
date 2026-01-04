@@ -37,10 +37,7 @@ interface AllocationRule {
 const salaryPaymentSchema = z.object({
   payment_date: z.string().min(1, 'Payment date is required'),
   source: z.string().min(1, 'Source is required'),
-  net_amount: z.coerce.number({
-    required_error: 'Net amount is required',
-    invalid_type_error: 'Must be a number',
-  }).positive('Must be greater than 0'),
+  net_amount: z.coerce.number('Must be a number').positive('Must be greater than 0'),
 })
 
 type SalaryPaymentValues = z.infer<typeof salaryPaymentSchema>
