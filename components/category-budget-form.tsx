@@ -2,6 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import * as z from 'zod'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import {
@@ -12,8 +15,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -29,18 +39,33 @@ interface Category {
   name: string
 }
 
+const categoryBudgetSchema = z.object({
+  category_id: z.string().min(1, 'Please select a category'),
+  budget_percentage: z.coerce
+    .number({
+      required_error: 'Budget percentage is required',
+      invalid_type_error: 'Must be a number',
+    })
+    .min(0, 'Must be at least 0')
+    .max(100, 'Must be at most 100'),
+})
+
+type CategoryBudgetValues = z.infer<typeof categoryBudgetSchema>
+
 export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
   const [open, setOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [categoryId, setCategoryId] = useState<string>('')
   const router = useRouter()
   const { toast } = useToast()
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setLoading(true)
+  const form = useForm<CategoryBudgetValues>({
+    resolver: zodResolver(categoryBudgetSchema),
+    defaultValues: {
+      category_id: '',
+      budget_percentage: 0,
+    },
+  })
 
-    const formData = new FormData(e.currentTarget)
+  async function onSubmit(values: CategoryBudgetValues) {
     const supabase = createClient()
 
     const {
@@ -49,65 +74,55 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
 
     if (!user) {
       toast({
-        variant: "destructive",
-        title: "Authentication Error",
-        description: "You must be logged in.",
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: 'You must be logged in.',
       })
-      setLoading(false)
-      return
-    }
-
-    if (!categoryId) {
-      toast({
-        variant: "destructive",
-        title: "Validation Error",
-        description: "Please select a category.",
-      })
-      setLoading(false)
       return
     }
 
     try {
       const { error } = await supabase.from('category_budgets').insert({
         user_id: user.id,
-        category_id: categoryId,
-        budget_percentage: Number(formData.get('budget_percentage')),
+        category_id: values.category_id,
+        budget_percentage: values.budget_percentage,
       })
 
       if (error) throw error
 
       toast({
-        title: "Budget Rule Added",
-        description: "The category budget has been successfully created.",
+        title: 'Budget Rule Added',
+        description: 'The category budget has been successfully created.',
       })
-      setCategoryId('')
+      form.reset()
       setOpen(false)
       router.refresh()
     } catch (error) {
       console.error('Error creating budget:', error)
       if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
         toast({
-          variant: "destructive",
-          title: "Duplicate Entry",
-          description: "Budget rule for this category already exists.",
+          variant: 'destructive',
+          title: 'Duplicate Entry',
+          description: 'Budget rule for this category already exists.',
         })
       } else {
         toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to create budget. Please try again.",
+          variant: 'destructive',
+          title: 'Error',
+          description: 'Failed to create budget. Please try again.',
         })
       }
-    } finally {
-      setLoading(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => {
-      setOpen(isOpen)
-      if (!isOpen) setCategoryId('')
-    }}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        setOpen(isOpen)
+        if (!isOpen) form.reset()
+      }}
+    >
       <DialogTrigger asChild>
         <Button>
           <Plus className="mr-2 h-4 w-4" /> Add Budget
@@ -120,41 +135,63 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
             Set a budget for a category as a percentage of your monthly income.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label htmlFor="category_id">Category</Label>
-            <Select value={categoryId} onValueChange={setCategoryId} required>
-              <SelectTrigger>
-                <SelectValue placeholder="Select category" />
-              </SelectTrigger>
-              <SelectContent>
-                {categories.map((category) => (
-                  <SelectItem key={category.id} value={category.id}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <Label htmlFor="budget_percentage">Budget Percentage of Monthly Income</Label>
-            <Input
-              id="budget_percentage"
-              name="budget_percentage"
-              type="number"
-              step="0.01"
-              min="0"
-              max="100"
-              placeholder="e.g., 30 for 30%"
-              required
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="category_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Category</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {categories.map((category) => (
+                        <SelectItem key={category.id} value={category.id}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading ? 'Creating...' : 'Create Budget Rule'}
-          </Button>
-        </form>
+            <FormField
+              control={form.control}
+              name="budget_percentage"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Budget Percentage of Monthly Income</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      placeholder="e.g., 30 for 30%"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="w-full"
+            >
+              {form.formState.isSubmitting ? 'Creating...' : 'Create Budget Rule'}
+            </Button>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   )
