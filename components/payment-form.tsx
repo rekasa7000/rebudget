@@ -2,10 +2,12 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import * as z from 'zod'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { useToast } from '@/hooks/use-toast'
 import {
   Dialog,
   DialogContent,
@@ -14,6 +16,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
 import { DollarSign } from 'lucide-react'
 
 interface PaymentFormProps {
@@ -21,19 +32,39 @@ interface PaymentFormProps {
   currentBalance: number
 }
 
+const paymentSchema = z.object({
+  amount: z.coerce.number({
+    required_error: 'Payment amount is required',
+    invalid_type_error: 'Must be a number',
+  }).positive('Amount must be greater than 0'),
+})
+
+type PaymentValues = z.infer<typeof paymentSchema>
+
 export default function PaymentForm({ creditId, currentBalance }: PaymentFormProps) {
   const [open, setOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [amount, setAmount] = useState('')
-
   const router = useRouter()
-  const supabase = createClient()
+  const { toast } = useToast()
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setLoading(true)
+  const paymentSchemaWithMax = paymentSchema.refine(
+    (data) => data.amount <= currentBalance,
+    {
+      message: `Amount cannot exceed current balance (${currentBalance.toFixed(2)})`,
+      path: ['amount'],
+    }
+  )
 
-    const newBalance = Math.max(0, currentBalance - parseFloat(amount))
+  const form = useForm<PaymentValues>({
+    resolver: zodResolver(paymentSchemaWithMax),
+    defaultValues: {
+      amount: 0,
+    },
+  })
+
+  async function onSubmit(values: PaymentValues) {
+    const supabase = createClient()
+
+    const newBalance = Math.max(0, currentBalance - values.amount)
 
     const { error } = await supabase
       .from('credits')
@@ -41,16 +72,30 @@ export default function PaymentForm({ creditId, currentBalance }: PaymentFormPro
       .eq('id', creditId)
 
     if (!error) {
+      toast({
+        title: 'Payment Recorded',
+        description: 'Your payment has been successfully recorded.',
+      })
+      form.reset()
       setOpen(false)
-      setAmount('')
       router.refresh()
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to record payment. Please try again.',
+      })
     }
-
-    setLoading(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        setOpen(isOpen)
+        if (!isOpen) form.reset()
+      }}
+    >
       <DialogTrigger asChild>
         <Button size="sm" variant="outline" className="w-full">
           <DollarSign className="h-4 w-4 mr-2" />
@@ -64,38 +109,46 @@ export default function PaymentForm({ creditId, currentBalance }: PaymentFormPro
             Record a payment toward this credit
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="amount">Payment Amount</Label>
-            <Input
-              id="amount"
-              type="number"
-              step="0.01"
-              min="0.01"
-              max={currentBalance}
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="amount"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Payment Amount</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      max={currentBalance}
+                      placeholder="0.00"
+                      {...field}
+                    />
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">
+                    Current balance: {currentBalance.toFixed(2)}
+                  </p>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            <p className="text-xs text-muted-foreground">
-              Current balance: ₱{currentBalance.toFixed(2)}
-            </p>
-          </div>
 
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? 'Processing...' : 'Submit Payment'}
-            </Button>
-          </div>
-        </form>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? 'Processing...' : 'Submit Payment'}
+              </Button>
+            </div>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   )
