@@ -2,6 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import * as z from 'zod'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import {
@@ -12,8 +15,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -36,6 +46,41 @@ interface Category {
   type: string
 }
 
+const accountTransactionSchema = z.object({
+  transaction_date: z.string().min(1, 'Transaction date is required'),
+  account_id: z.string().min(1, 'Please select an account'),
+  amount_in: z.coerce.number().optional().default(0),
+  amount_out: z.coerce.number().optional().default(0),
+  transaction_type: z.enum(['income', 'expense', 'transfer', 'interest', 'credit_payment'], {
+    required_error: 'Please select transaction type',
+  }),
+  category_id: z.string().optional(),
+  description: z.string().optional(),
+}).refine(
+  (data) => {
+    const hasAmountIn = data.amount_in > 0
+    const hasAmountOut = data.amount_out > 0
+    return (hasAmountIn && !hasAmountOut) || (!hasAmountIn && hasAmountOut)
+  },
+  {
+    message: 'Please enter either Amount In or Amount Out, not both',
+    path: ['amount_in'],
+  }
+).refine(
+  (data) => {
+    if (data.transaction_type === 'expense' && !data.category_id) {
+      return false
+    }
+    return true
+  },
+  {
+    message: 'Category is required for expenses',
+    path: ['category_id'],
+  }
+)
+
+type AccountTransactionValues = z.infer<typeof accountTransactionSchema>
+
 export function AccountTransactionForm({
   accounts,
   categories,
@@ -44,18 +89,25 @@ export function AccountTransactionForm({
   categories: Category[]
 }) {
   const [open, setOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [accountId, setAccountId] = useState('')
-  const [transactionType, setTransactionType] = useState('')
-  const [categoryId, setCategoryId] = useState('')
   const router = useRouter()
   const { toast } = useToast()
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setLoading(true)
+  const form = useForm<AccountTransactionValues>({
+    resolver: zodResolver(accountTransactionSchema),
+    defaultValues: {
+      transaction_date: new Date().toISOString().split('T')[0],
+      account_id: '',
+      amount_in: 0,
+      amount_out: 0,
+      transaction_type: undefined,
+      category_id: '',
+      description: '',
+    },
+  })
 
-    const formData = new FormData(e.currentTarget)
+  const transactionType = form.watch('transaction_type')
+
+  async function onSubmit(values: AccountTransactionValues) {
     const supabase = createClient()
 
     const {
@@ -64,103 +116,52 @@ export function AccountTransactionForm({
 
     if (!user) {
       toast({
-        variant: "destructive",
-        title: "Authentication Error",
-        description: "You must be logged in.",
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: 'You must be logged in.',
       })
-      setLoading(false)
-      return
-    }
-
-    if (!accountId) {
-      toast({
-        variant: "destructive",
-        title: "Validation Error",
-        description: "Please select an account.",
-      })
-      setLoading(false)
-      return
-    }
-
-    if (!transactionType) {
-      toast({
-        variant: "destructive",
-        title: "Validation Error",
-        description: "Please select transaction type.",
-      })
-      setLoading(false)
       return
     }
 
     try {
-      const amountIn = formData.get('amount_in') ? Number(formData.get('amount_in')) : 0
-      const amountOut = formData.get('amount_out') ? Number(formData.get('amount_out')) : 0
-
-      // Validation: Must have either in or out, not both
-      if ((amountIn > 0 && amountOut > 0) || (amountIn === 0 && amountOut === 0)) {
-        toast({
-          variant: "destructive",
-          title: "Validation Error",
-          description: "Please enter either Amount In or Amount Out, not both.",
-        })
-        setLoading(false)
-        return
-      }
-
-      // Validation: If expense, category required
-      if (transactionType === 'expense' && !categoryId) {
-        toast({
-          variant: "destructive",
-          title: "Validation Error",
-          description: "Category is required for expenses.",
-        })
-        setLoading(false)
-        return
-      }
-
       const { error } = await supabase.from('account_transactions').insert({
         user_id: user.id,
-        account_id: accountId,
-        transaction_date: formData.get('transaction_date') as string,
-        amount_in: amountIn,
-        amount_out: amountOut,
-        transaction_type: transactionType,
-        category_id: categoryId || null,
-        description: formData.get('description') as string || null,
+        account_id: values.account_id,
+        transaction_date: values.transaction_date,
+        amount_in: values.amount_in,
+        amount_out: values.amount_out,
+        transaction_type: values.transaction_type,
+        category_id: values.category_id || null,
+        description: values.description || null,
       })
 
       if (error) throw error
 
       toast({
-        title: "Transaction Added",
-        description: "Your transaction has been successfully recorded.",
+        title: 'Transaction Added',
+        description: 'Your transaction has been successfully recorded.',
       })
-      setAccountId('')
-      setTransactionType('')
-      setCategoryId('')
+      form.reset()
       setOpen(false)
       router.refresh()
     } catch (error) {
       console.error('Error adding transaction:', error)
       toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to add transaction. Please try again.",
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to add transaction. Please try again.',
       })
-    } finally {
-      setLoading(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => {
-      setOpen(isOpen)
-      if (!isOpen) {
-        setAccountId('')
-        setTransactionType('')
-        setCategoryId('')
-      }
-    }}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        setOpen(isOpen)
+        if (!isOpen) form.reset()
+      }}
+    >
       <DialogTrigger asChild>
         <Button>
           <Plus className="mr-2 h-4 w-4" /> Add Transaction
@@ -173,111 +174,167 @@ export function AccountTransactionForm({
             Record a money movement in your account.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label htmlFor="transaction_date">Date</Label>
-            <Input
-              id="transaction_date"
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
               name="transaction_date"
-              type="date"
-              required
-              defaultValue={new Date().toISOString().split('T')[0]}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Date</FormLabel>
+                  <FormControl>
+                    <Input type="date" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div>
-            <Label htmlFor="account_id">Account</Label>
-            <Select value={accountId} onValueChange={setAccountId} required>
-              <SelectTrigger>
-                <SelectValue placeholder="Select account" />
-              </SelectTrigger>
-              <SelectContent>
-                {accounts.map((account) => (
-                  <SelectItem key={account.id} value={account.id}>
-                    {account.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+            <FormField
+              control={form.control}
+              name="account_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Account</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select account" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {accounts.map((account) => (
+                        <SelectItem key={account.id} value={account.id}>
+                          {account.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="amount_in">Amount In</Label>
-              <Input
-                id="amount_in"
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
                 name="amount_in"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Amount In</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="0.00"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </div>
 
-            <div>
-              <Label htmlFor="amount_out">Amount Out</Label>
-              <Input
-                id="amount_out"
+              <FormField
+                control={form.control}
                 name="amount_out"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Amount Out</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="0.00"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
             </div>
-          </div>
 
-          <div>
-            <Label htmlFor="transaction_type">Transaction Type</Label>
-            <Select
-              value={transactionType}
-              onValueChange={setTransactionType}
-              required
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="income">Income</SelectItem>
-                <SelectItem value="expense">Expense</SelectItem>
-                <SelectItem value="transfer">Transfer</SelectItem>
-                <SelectItem value="interest">Interest</SelectItem>
-                <SelectItem value="credit_payment">Credit Payment</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {transactionType === 'expense' && (
-            <div>
-              <Label htmlFor="category_id">Category</Label>
-              <Select value={categoryId} onValueChange={setCategoryId} required>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories
-                    .filter((c) => c.type === 'expense')
-                    .map((category) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          <div>
-            <Label htmlFor="description">Description (Optional)</Label>
-            <Textarea
-              id="description"
-              name="description"
-              placeholder="e.g., Google One subscription"
+            <FormField
+              control={form.control}
+              name="transaction_type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Transaction Type</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="income">Income</SelectItem>
+                      <SelectItem value="expense">Expense</SelectItem>
+                      <SelectItem value="transfer">Transfer</SelectItem>
+                      <SelectItem value="interest">Interest</SelectItem>
+                      <SelectItem value="credit_payment">Credit Payment</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading ? 'Adding...' : 'Add Transaction'}
-          </Button>
-        </form>
+            {transactionType === 'expense' && (
+              <FormField
+                control={form.control}
+                name="category_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Category</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {categories
+                          .filter((c) => c.type === 'expense')
+                          .map((category) => (
+                            <SelectItem key={category.id} value={category.id}>
+                              {category.name}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description (Optional)</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="e.g., Google One subscription"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="w-full"
+            >
+              {form.formState.isSubmitting ? 'Adding...' : 'Add Transaction'}
+            </Button>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   )
