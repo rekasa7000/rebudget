@@ -90,9 +90,9 @@ export function AccountForm() {
           title: "Account Added",
           description: "Your account has been successfully added.",
         })
-        setOpen(false)
-        setAccountType('')
         e.currentTarget.reset()
+        setAccountType('')
+        setOpen(false)
         router.refresh()
       }
     } catch (err) {

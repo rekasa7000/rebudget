@@ -135,12 +135,12 @@ export function AccountTransactionForm({
         title: "Transaction Added",
         description: "Your transaction has been successfully recorded.",
       })
-      setOpen(false)
+      e.currentTarget.reset()
       setAccountId('')
       setTransactionType('')
       setCategoryId('')
+      setOpen(false)
       router.refresh()
-      e.currentTarget.reset()
     } catch (error) {
       console.error('Error adding transaction:', error)
       toast({

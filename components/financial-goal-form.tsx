@@ -95,11 +95,11 @@ export function FinancialGoalForm({ accounts }: { accounts: Account[] }) {
         title: "Goal Created",
         description: "Your financial goal has been successfully created.",
       })
-      setOpen(false)
+      e.currentTarget.reset()
       setAccountId('')
       setFormulaType('')
+      setOpen(false)
       router.refresh()
-      e.currentTarget.reset()
     } catch (error) {
       console.error('Error creating goal:', error)
       toast({

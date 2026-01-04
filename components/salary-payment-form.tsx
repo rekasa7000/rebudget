@@ -102,9 +102,9 @@ export function SalaryPaymentForm({
         title: "Salary Payment Processed",
         description: "Your salary has been distributed across accounts.",
       })
+      e.currentTarget.reset()
       setOpen(false)
       router.refresh()
-      e.currentTarget.reset()
     } catch (error) {
       console.error('Error processing salary payment:', error)
       toast({

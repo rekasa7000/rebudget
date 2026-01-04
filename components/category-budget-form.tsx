@@ -80,10 +80,10 @@ export function CategoryBudgetForm({ categories }: { categories: Category[] }) {
         title: "Budget Rule Added",
         description: "The category budget has been successfully created.",
       })
-      setOpen(false)
-      setCategoryId('')
-      router.refresh()
       e.currentTarget.reset()
+      setCategoryId('')
+      setOpen(false)
+      router.refresh()
     } catch (error) {
       console.error('Error creating budget:', error)
       if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
