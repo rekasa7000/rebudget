@@ -31,6 +31,7 @@ interface Account {
 export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [accountId, setAccountId] = useState<string>('')
   const router = useRouter()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -44,11 +45,21 @@ export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
       data: { user },
     } = await supabase.auth.getUser()
 
-    if (!user) return
+    if (!user) {
+      alert('Not authenticated')
+      setLoading(false)
+      return
+    }
+
+    if (!accountId) {
+      alert('Please select an account')
+      setLoading(false)
+      return
+    }
 
     const { error } = await supabase.from('allocation_rules').insert({
       user_id: user.id,
-      account_id: formData.get('account_id') as string,
+      account_id: accountId,
       allocation_percentage: Number(formData.get('allocation_percentage')),
       purpose: formData.get('purpose') as string || null,
     })
@@ -57,17 +68,23 @@ export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
 
     if (!error) {
       setOpen(false)
+      setAccountId('')
       router.refresh()
       e.currentTarget.reset()
     } else {
       if (error.code === '23505') {
         alert('Allocation rule for this account already exists')
+      } else {
+        alert(`Error: ${error.message}`)
       }
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      setOpen(isOpen)
+      if (!isOpen) setAccountId('')
+    }}>
       <DialogTrigger asChild>
         <Button variant="outline">
           <Settings className="mr-2 h-4 w-4" /> Set Allocation
@@ -80,7 +97,7 @@ export function AllocationRuleForm({ accounts }: { accounts: Account[] }) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <Label htmlFor="account_id">Account</Label>
-            <Select name="account_id" required>
+            <Select value={accountId} onValueChange={setAccountId} required>
               <SelectTrigger>
                 <SelectValue placeholder="Select account" />
               </SelectTrigger>
