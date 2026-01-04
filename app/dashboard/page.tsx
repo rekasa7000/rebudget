@@ -10,23 +10,23 @@ import {
   endOfYear,
   startOfWeek,
   endOfWeek,
-  parseISO,
 } from 'date-fns'
 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: { month?: string; year?: string; view?: string }
+  searchParams: Promise<{ month?: string; year?: string; view?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) return null
 
+  const params = await searchParams
   const now = new Date()
-  const view = searchParams.view || 'month'
-  const selectedYear = searchParams.year ? parseInt(searchParams.year) : now.getFullYear()
-  const selectedMonth = searchParams.month ? parseInt(searchParams.month) - 1 : now.getMonth()
+  const view = params.view || 'month'
+  const selectedYear = params.year ? parseInt(params.year) : now.getFullYear()
+  const selectedMonth = params.month ? parseInt(params.month) - 1 : now.getMonth()
 
   // Calculate date range based on view
   let periodStart: Date
